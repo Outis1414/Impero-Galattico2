@@ -1,0 +1,2349 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SUPER UMANISTA BROS: Avventura nel Rinascimento</title>
+    <!-- Caricamento Google Fonts per stile pixel-art retro e leggibilità didattica -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --mario-red: #e52521;
+            --mario-blue: #049cd8;
+            --mario-yellow: #fbd000;
+            --mario-green: #43b047;
+            --parchment: #fdf6e3;
+            --parchment-dark: #eee2c3;
+            --ink: #2c1e16;
+            --gold-border: #d97706;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #1a120b;
+            font-family: 'Fredoka', sans-serif;
+            color: var(--ink);
+        }
+
+        .pixel-font {
+            font-family: 'Press Start 2P', monospace;
+            line-height: 1.4;
+        }
+
+        /* Contenitore principale full-screen */
+        #app-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(180deg, #3b82f6 0%, #93c5fd 100%);
+        }
+
+        /* Canvas di gioco */
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+        }
+
+        /* HUD in alto durante il gioco */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(180deg, rgba(20, 14, 10, 0.85) 0%, rgba(20, 14, 10, 0) 100%);
+            color: #fff;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .hud-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            pointer-events: auto;
+        }
+
+        .hud-badge {
+            background: rgba(0, 0, 0, 0.65);
+            border: 2px solid var(--mario-yellow);
+            border-radius: 12px;
+            padding: 6px 12px;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.4);
+        }
+
+        .hud-btn {
+            background: var(--mario-yellow);
+            color: var(--ink);
+            border: 3px solid #fff;
+            border-radius: 12px;
+            padding: 6px 12px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #b45309;
+            transition: transform 0.1s;
+            font-size: 0.85rem;
+        }
+
+        .hud-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #b45309;
+        }
+
+        /* Schermate sovrapposte (Menu, Quiz, Mappa Ripasso, Vittoria) */
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            background: rgba(20, 14, 10, 0.78);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 30;
+            overflow-y: auto;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Card in stile Pergamena / Arcade */
+        .parchment-card {
+            background: var(--parchment);
+            border: 6px solid var(--gold-border);
+            border-radius: 24px;
+            max-width: 820px;
+            width: 100%;
+            max-height: 92vh;
+            overflow-y: auto;
+            padding: 24px;
+            box-shadow: 0 12px 0 #78350f, 0 20px 40px rgba(0,0,0,0.6);
+            position: relative;
+        }
+
+        .title-banner {
+            background: linear-gradient(135deg, var(--mario-red), #b91c1c);
+            color: #fff;
+            padding: 18px 20px;
+            border-radius: 18px;
+            border: 4px solid var(--mario-yellow);
+            text-align: center;
+            box-shadow: 0 6px 0 #7f1d1d;
+            margin-bottom: 20px;
+        }
+
+        .title-banner h1 {
+            margin: 0 0 8px 0;
+            font-size: clamp(1.1rem, 3vw, 1.85rem);
+            text-shadow: 3px 3px 0 #000;
+            color: var(--mario-yellow);
+        }
+
+        .title-banner p {
+            margin: 0;
+            font-size: clamp(0.85rem, 2vw, 1.05rem);
+            font-weight: 600;
+            color: #fff;
+        }
+
+        /* Selettore personaggi */
+        .char-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .char-card {
+            background: #fff;
+            border: 4px solid #cbd5e1;
+            border-radius: 18px;
+            padding: 14px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            box-shadow: 0 5px 0 #94a3b8;
+        }
+
+        .char-card.selected {
+            border-color: var(--mario-green);
+            background: #f0fdf4;
+            box-shadow: 0 5px 0 #15803d;
+            transform: translateY(-2px);
+        }
+
+        .char-preview-canvas {
+            background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 75%, #4ade80 75%, #22c55e 100%);
+            border-radius: 12px;
+            border: 2px solid #94a3b8;
+            margin: 0 auto 8px auto;
+            display: block;
+        }
+
+        /* Bottoni stile Super Mario */
+        .mario-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 18px;
+            border-radius: 16px;
+            border: 3px solid #fff;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.1s;
+            text-align: center;
+        }
+
+        .mario-btn:active {
+            transform: translateY(4px);
+        }
+
+        .btn-green {
+            background: linear-gradient(180deg, #4ade80, #16a34a);
+            color: #fff;
+            box-shadow: 0 5px 0 #14532d;
+            text-shadow: 1px 1px 0 #14532d;
+        }
+
+        .btn-blue {
+            background: linear-gradient(180deg, #38bdf8, #0284c7);
+            color: #fff;
+            box-shadow: 0 5px 0 #0c4a6e;
+            text-shadow: 1px 1px 0 #0c4a6e;
+        }
+
+        .btn-yellow {
+            background: linear-gradient(180deg, #fde047, #eab308);
+            color: var(--ink);
+            box-shadow: 0 5px 0 #854d0e;
+        }
+
+        .btn-red {
+            background: linear-gradient(180deg, #f87171, #dc2626);
+            color: #fff;
+            box-shadow: 0 5px 0 #7f1d1d;
+        }
+
+        .world-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        /* Opzioni Quiz */
+        .quiz-option {
+            width: 100%;
+            text-align: left;
+            padding: 12px 16px;
+            margin-bottom: 10px;
+            border-radius: 14px;
+            border: 3px solid #d6c7a9;
+            background: #fff;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--ink);
+            cursor: pointer;
+            box-shadow: 0 4px 0 #c2b293;
+            transition: all 0.12s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .quiz-option:hover:not(:disabled) {
+            background: #fef9c3;
+            border-color: var(--mario-yellow);
+            transform: translateX(4px);
+        }
+
+        .quiz-option.correct {
+            background: #dcfce7;
+            border-color: #16a34a;
+            box-shadow: 0 4px 0 #15803d;
+            color: #14532d;
+        }
+
+        .quiz-option.wrong {
+            background: #fee2e2;
+            border-color: #dc2626;
+            box-shadow: 0 4px 0 #991b1b;
+            color: #7f1d1d;
+        }
+
+        /* Controlli Touch su schermo */
+        #touch-controls {
+            position: absolute;
+            bottom: 16px;
+            left: 0;
+            width: 100%;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        .dpad-group {
+            display: flex;
+            gap: 14px;
+            pointer-events: auto;
+        }
+
+        .touch-btn {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.35);
+            border: 3px solid rgba(255, 255, 255, 0.85);
+            color: #fff;
+            font-size: 1.6rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.35);
+            backdrop-filter: blur(2px);
+            cursor: pointer;
+        }
+
+        .touch-btn:active, .touch-btn.pressed {
+            background: rgba(251, 208, 0, 0.75);
+            color: var(--ink);
+            transform: scale(0.93);
+        }
+
+        .jump-btn {
+            width: 74px;
+            height: 74px;
+            background: rgba(229, 37, 33, 0.55);
+            font-size: 1.1rem;
+            font-family: 'Press Start 2P', monospace;
+            pointer-events: auto;
+        }
+
+        /* Mappa Visiva di Ripasso */
+        .mindmap-section {
+            background: #fff;
+            border-radius: 16px;
+            padding: 14px;
+            margin-bottom: 14px;
+            border-left: 8px solid var(--mario-blue);
+            box-shadow: 0 3px 8px rgba(0,0,0,0.08);
+        }
+
+        .mindmap-section h3 {
+            margin: 0 0 8px 0;
+            font-size: 1.15rem;
+        }
+
+        .mindmap-section ul {
+            margin: 0;
+            padding-left: 20px;
+            line-height: 1.5;
+        }
+
+        .mindmap-section li {
+            margin-bottom: 5px;
+        }
+
+        /* Toast notifiche in-game */
+        #game-toast {
+            position: absolute;
+            top: 64px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(20, 14, 10, 0.9);
+            color: var(--mario-yellow);
+            border: 2px solid var(--mario-yellow);
+            padding: 8px 18px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            z-index: 25;
+            pointer-events: none;
+            transition: opacity 0.25s;
+            text-align: center;
+            max-width: 90%;
+        }
+
+        @media (max-width: 600px) {
+            .hud-badge {
+                padding: 4px 8px;
+                font-size: 0.75rem;
+            }
+            .touch-btn {
+                width: 56px;
+                height: 56px;
+            }
+            .jump-btn {
+                width: 66px;
+                height: 66px;
+                font-size: 0.9rem;
+            }
+            .parchment-card {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <!-- Canvas principale -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD superiore -->
+    <div id="hud" class="hidden">
+        <div class="hud-group">
+            <div class="hud-badge">
+                <span id="hud-char-icon">🎓</span>
+                <span id="hud-lives">❤️❤️❤️</span>
+            </div>
+            <div class="hud-badge">
+                <span>📜</span>
+                <span id="hud-score">0000</span>
+            </div>
+            <div class="hud-badge" id="hud-powerup-badge" style="display:none; border-color:#4ade80;">
+                <span id="hud-powerup-text">🪶 SAPIENZA</span>
+            </div>
+        </div>
+
+        <div class="hud-badge pixel-font" style="font-size: 0.7rem; display: none;" id="hud-world-desktop">
+            MONDO 1-1
+        </div>
+
+        <div class="hud-group">
+            <button class="hud-btn" onclick="openStudyMap()" title="Mappa Visiva di Ripasso">📖 Ripasso</button>
+            <button class="hud-btn" id="audio-toggle-btn" onclick="toggleAudio()">🔊 Audio</button>
+            <button class="hud-btn" style="background:#f87171; color:#fff;" onclick="returnToMenu()">🏠 Menu</button>
+        </div>
+    </div>
+
+    <!-- Notifica rapida durante il gioco -->
+    <div id="game-toast" class="hidden"></div>
+
+    <!-- Controlli Touch/Click su schermo -->
+    <div id="touch-controls" class="hidden">
+        <div class="dpad-group">
+            <button class="touch-btn" id="btn-left" aria-label="Sinistra">◀</button>
+            <button class="touch-btn" id="btn-right" aria-label="Destra">▶</button>
+        </div>
+        <button class="touch-btn jump-btn" id="btn-jump" aria-label="Salta">SALTA</button>
+    </div>
+
+    <!-- 1. SCHERMATA INIZIALE -->
+    <div id="start-screen" class="overlay-screen">
+        <div class="parchment-card">
+            <div class="title-banner">
+                <h1 class="pixel-font">SUPER UMANISTA BROS</h1>
+                <p>🏛️ Dall'Umanesimo alla Caccia alle Streghe • Avventura nel Rinascimento 🖋️</p>
+            </div>
+
+            <div style="text-align:center; margin-bottom:10px; font-weight:700; font-size:1.05rem;">
+                1. Scegli il tuo Protagonista del Rinascimento:
+            </div>
+
+            <div class="char-grid">
+                <div class="char-card selected" id="select-pico" onclick="selectCharacter('pico')">
+                    <canvas id="preview-pico" class="char-preview-canvas" width="90" height="90"></canvas>
+                    <div style="font-weight:700; font-size:1.1rem; color:#b91c1c;">Pico (Giovane Umanista)</div>
+                    <div style="font-size:0.85rem; color:#475569; margin-top:4px;">
+                        Berretto rosso rinascimentale e tunica da studioso dei classici greci e latini.
+                    </div>
+                </div>
+
+                <div class="char-card" id="select-isabella" onclick="selectCharacter('isabella')">
+                    <canvas id="preview-isabella" class="char-preview-canvas" width="90" height="90"></canvas>
+                    <div style="font-weight:700; font-size:1.1rem; color:#b45309;">Isabella (Eroina del Rinascimento)</div>
+                    <div style="font-size:0.85rem; color:#475569; margin-top:4px;">
+                        Abito dorato e coroncina rinascimentale, ispirata a Isabella d'Este e alle grandi artiste.
+                    </div>
+                </div>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin-bottom:18px;">
+                <button class="mario-btn btn-green" style="font-size:1.15rem; padding:14px 26px;" onclick="startGame(0)">
+                    ▶️ GIOCA DALL'INIZIO
+                </button>
+                <button class="mario-btn btn-yellow" onclick="openStudyMap()">
+                    📖 Mappa Visiva di Ripasso
+                </button>
+            </div>
+
+            <div style="border-top: 2px dashed #d6c7a9; padding-top: 14px;">
+                <div style="text-align:center; font-weight:700; font-size:0.95rem; margin-bottom:8px;">
+                    Oppure scegli direttamente un Mondo Storico:
+                </div>
+                <div class="world-grid">
+                    <button class="mario-btn btn-blue" style="font-size:0.85rem;" onclick="startGame(0)">
+                        🏛️ Mondo 1: L'Alba dell'Umanesimo
+                    </button>
+                    <button class="mario-btn btn-blue" style="font-size:0.85rem;" onclick="startGame(1)">
+                        ⚙️ Mondo 2: Stampa, Orologi e Bastioni
+                    </button>
+                    <button class="mario-btn btn-blue" style="font-size:0.85rem;" onclick="startGame(2)">
+                        🦉 Mondo 3: Donne e Caccia alle Streghe
+                    </button>
+                </div>
+            </div>
+
+            <div style="margin-top:14px; text-align:center; font-size:0.82rem; color:#64748b;">
+                🎮 Comandi: <b>Frecce / WASD</b> per muoverti, <b>Spazio / Su</b> per saltare • Colpisci i blocchi <b>[?]</b> da sotto per i Quiz Storici!
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. MODALE PERGAMENA QUIZ DIDATTICO -->
+    <div id="quiz-screen" class="overlay-screen hidden">
+        <div class="parchment-card" style="max-width:680px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <span class="pixel-font" style="font-size:0.75rem; background:#d97706; color:#fff; padding:6px 10px; border-radius:8px;" id="quiz-world-tag">
+                    PERGAMENA DEL SAPERE
+                </span>
+                <span style="font-weight:700; color:#b45309;" id="quiz-progress-tag">Domanda 1</span>
+            </div>
+
+            <h2 id="quiz-question" style="margin:0 0 16px 0; font-size:1.25rem; color:var(--ink); line-height:1.35;">
+                Domanda storica...
+            </h2>
+
+            <div id="quiz-options-container"></div>
+
+            <!-- Feedback didattico post-risposta -->
+            <div id="quiz-feedback" class="hidden" style="margin-top:16px; padding:14px; border-radius:14px; border:3px solid #16a34a; background:#f0fdf4;">
+                <div id="quiz-feedback-title" style="font-weight:700; font-size:1.1rem; margin-bottom:6px;"></div>
+                <div id="quiz-feedback-text" style="font-size:0.95rem; line-height:1.45;"></div>
+                <div style="text-align:right; margin-top:12px;">
+                    <button class="mario-btn btn-green" onclick="closeQuizModal()">Continua l'Avventura ➡️</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. MAPPA VISIVA DI RIPASSO -->
+    <div id="studymap-screen" class="overlay-screen hidden">
+        <div class="parchment-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+                <h2 class="pixel-font" style="margin:0; font-size:1.05rem; color:#b91c1c;">📖 MAPPA VISIVA DI RIPASSO</h2>
+                <button class="mario-btn btn-red" style="padding:8px 14px; font-size:0.9rem;" onclick="closeStudyMap()">✖ Chiudi</button>
+            </div>
+
+            <div class="mindmap-section" style="border-left-color:#e52521;">
+                <h3 style="color:#b91c1c;">🏛️ 1. Umanesimo, Rinascimento e Prospettiva (XIV-XVI sec.)</h3>
+                <ul>
+                    <li><b>Nuova cultura laica:</b> dal Trecento al Cinquecento l'attenzione si sposta sull'essere umano, sulla sua vita terrena, dignità e libertà, senza però negare il cristianesimo e i suoi dogmi.</li>
+                    <li><b>L'Umanesimo in Italia:</b> nasce nelle corti e cancellerie degli Stati signorili. È un fenomeno d'élite (letterati, artisti, principi). Il termine <b>Rinascimento</b> indica il periodo di rinnovamento tra metà XIV e XVI secolo.</li>
+                    <li><b>Il ritorno ai classici e il 1453:</b> gli umanisti studiano gli autori latini e greci (<i>humanae litterae</i>). Nel <b>1453</b> i Turchi Ottomani conquistano Costantinopoli e molti dotti greci portano in Occidente la lingua e i testi greci.</li>
+                    <li><b>Filologia e Medioevo:</b> cercano manoscritti nei monasteri, confrontano più copie e correggono gli errori dei copisti. Chiamano <b>Medioevo</b> ("età di mezzo") i dieci secoli precedenti, giudicati bui e rozzi.</li>
+                    <li><b>La Prospettiva:</b> teorizzata da <b>Filippo Brunelleschi</b> e applicata da <b>Piero della Francesca</b> (es. <i>Flagellazione di Cristo</i>): le figure in primo piano sono grandi, quelle in secondo piano più piccole per creare profondità.</li>
+                </ul>
+            </div>
+
+            <div class="mindmap-section" style="border-left-color:#049cd8;">
+                <h3 style="color:#0369a1;">⚙️ 2. Stampa, Calendario Gregoriano, Orologi e Bastioni</h3>
+                <ul>
+                    <li><b>La Stampa a caratteri mobili:</b> inventata dall'orafo tedesco <b>Johannes Gutenberg</b>. Primo libro stampato: la <b>Bibbia (1455)</b>. Funziona con timbri di metallo (matrice), inchiostro, torchio e correttore.</li>
+                    <li><b>Dalla pergamena alla carta:</b> nel Medioevo si usavano costose pergamene e libri miniati a mano. Dal XII secolo gli Arabi portano in Europa la <b>carta</b> (inventata dai Cinesi), più economica e ideale per la stampa.</li>
+                    <li><b>Circolazione delle idee:</b> entro il 1500 circolano circa <b>45.000 libri</b>. Scienziati come <b>Niccolò Copernico</b> diffondono nuove teorie (teoria eliocentrica).</li>
+                    <li><b>Il Calendario Gregoriano (1582):</b> voluto da <b>Papa Gregorio XIII</b> con l'astronomo <b>Cristoforo Clavio</b> per correggere l'errore di 10 giorni del calendario giuliano (dal 4 si passò al 15 ottobre 1582; bisestili solo gli anni secolari divisibili per 400).</li>
+                    <li><b>Orologi meccanici e Fortificazioni:</b> gli orologi sui palazzi dividono il giorno in <b>ore di uguale durata</b> (diversamente dalle campane). Contro le cannonate delle armi da fuoco nascono mura basse con <b>bastioni</b> e <b>pianta a stella</b> (es. <i>Palmanova</i>).</li>
+                </ul>
+            </div>
+
+            <div class="mindmap-section" style="border-left-color:#d97706;">
+                <h3 style="color:#b45309;">👑 3. Condizione delle Donne e Caccia alle Streghe</h3>
+                <ul>
+                    <li><b>Donne nobili e colte:</b> nelle famiglie ricche alcune donne emergono: <b>Isabella d'Este</b> (marchesa di Mantova, mecenate e governante), <b>Sofonisba Anguissola</b> (pittrice stimata da Michelangelo, alla corte di Spagna) e <b>Vittoria Colonna</b> (poetessa).</li>
+                    <li><b>La maggioranza delle donne:</b> educata quasi solo ai lavori domestici (filato e cucito) e alla virtù dell'<b>obbedienza</b> (prima al padre, poi al marito). Per sposarsi era indispensabile la <b>dote</b>.</li>
+                    <li><b>Mortalità infantile e trovatelli:</b> altissima mortalità infantile; le nobildonne affidavano i neonati a una <b>balia</b>. A Firenze nasce lo <b>Spedale degli Innocenti</b> per accogliere i bambini abbandonati (trovatelli).</li>
+                    <li><b>La Caccia alle Streghe:</b> esplode tra <b>XVI e XVII secolo</b>. "Strega" deriva dal latino <i>strix</i> (uccello notturno che si credeva rapisse i neonati).</li>
+                    <li><b>Processi e condanne:</b> oltre <b>100.000 donne</b> accusate (quasi 5 volte più degli uomini, perché ritenute più deboli di fronte al demonio), spesso povere o anziane, sottoposte a tortura e condannate al rogo o alla decapitazione.</li>
+                </ul>
+            </div>
+
+            <div style="text-align:center;">
+                <button class="mario-btn btn-green" onclick="closeStudyMap()">Ho ripassato! Torna al Gioco 🎮</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. SCHERMATA VITTORIA / FINE LIVELLO -->
+    <div id="victory-screen" class="overlay-screen hidden">
+        <div class="parchment-card" style="text-align:center; max-width:620px;">
+            <div class="title-banner" style="background: linear-gradient(135deg, #16a34a, #15803d);">
+                <h1 class="pixel-font" id="victory-title">LIVELLO COMPLETATO!</h1>
+                <p id="victory-subtitle">Ottimo lavoro, studioso del Rinascimento!</p>
+            </div>
+
+            <div style="background:#fff; border-radius:18px; padding:18px; border:3px solid #d97706; margin-bottom:18px;">
+                <div style="font-size:1.1rem; font-weight:700; color:#64748b;">PUNTEGGIO TOTALE</div>
+                <div class="pixel-font" style="font-size:1.8rem; color:#b45309; margin:10px 0;" id="victory-score">0</div>
+                <div style="font-size:1.05rem; font-weight:700; color:#15803d;" id="victory-rank">Grado: Esploratore del Rinascimento</div>
+                <div style="font-size:0.9rem; color:#475569; margin-top:8px;" id="victory-stats">
+                    Quiz risolti: 0 • Manoscritti raccolti: 0
+                </div>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; gap:12px; justify-content:center;">
+                <button class="mario-btn btn-green" id="next-world-btn" onclick="nextWorld()">
+                    Prossimo Mondo ➡️
+                </button>
+                <button class="mario-btn btn-yellow" onclick="openStudyMap()">
+                    📖 Mappa di Ripasso
+                </button>
+                <button class="mario-btn btn-blue" onclick="returnToMenu()">
+                    🏠 Menu Principale
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * SUPER UMANISTA BROS: AVVENTURA NEL RINASCIMENTO
+ * Motore di gioco Platform 2D + Sistema Quiz Storici + Sintetizzatore Audio 8-bit
+ * ============================================================================
+ */
+
+// --- 1. SINTETIZZATORE AUDIO 8-BIT (WEB AUDIO API) ---
+class RetroAudio {
+    constructor() {
+        this.ctx = null;
+        this.enabled = true;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    }
+
+    playTone(freq, type, duration, vol = 0.12, slideTo = null, delay = 0) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        }
+
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration);
+    }
+
+    jump() {
+        this.playTone(220, 'square', 0.18, 0.1, 580);
+    }
+
+    coin() {
+        this.playTone(987.77, 'square', 0.08, 0.1, null, 0);
+        this.playTone(1318.51, 'square', 0.22, 0.1, null, 0.07);
+    }
+
+    powerup() {
+        const notes = [330, 392, 659, 523, 587, 784];
+        notes.forEach((n, i) => this.playTone(n, 'triangle', 0.1, 0.14, null, i * 0.06));
+    }
+
+    blockHit() {
+        this.playTone(180, 'square', 0.12, 0.12, 360);
+    }
+
+    stomp() {
+        this.playTone(300, 'sawtooth', 0.14, 0.12, 90);
+    }
+
+    hurt() {
+        this.playTone(320, 'sawtooth', 0.28, 0.15, 110);
+    }
+
+    correct() {
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((n, i) => this.playTone(n, 'square', 0.12, 0.11, null, i * 0.08));
+    }
+
+    wrong() {
+        this.playTone(220, 'sawtooth', 0.2, 0.13, 180, 0);
+        this.playTone(175, 'sawtooth', 0.3, 0.13, 130, 0.18);
+    }
+
+    victory() {
+        const melody = [
+            { f: 523.25, d: 0.12, t: 0 },
+            { f: 659.25, d: 0.12, t: 0.13 },
+            { f: 783.99, d: 0.12, t: 0.26 },
+            { f: 1046.50, d: 0.25, t: 0.39 },
+            { f: 783.99, d: 0.14, t: 0.66 },
+            { f: 1046.50, d: 0.45, t: 0.82 }
+        ];
+        melody.forEach(m => this.playTone(m.f, 'square', m.d, 0.12, null, m.t));
+    }
+}
+
+const sfx = new RetroAudio();
+
+function toggleAudio() {
+    sfx.enabled = !sfx.enabled;
+    const btn = document.getElementById('audio-toggle-btn');
+    btn.textContent = sfx.enabled ? '🔊 Audio' : '🔇 Muto';
+    if (sfx.enabled) sfx.coin();
+}
+
+// --- 2. DATABASE DOMANDE STORICHE (21 DOMANDE SUDDIVISE NEI 3 MONDI) ---
+const QUIZ_DATABASE = {
+    0: [ // MONDO 1: Umanesimo, Cultura Laica, Classici e Prospettiva
+        {
+            q: "Su che cosa si concentra la nuova 'cultura laica' che si diffonde tra Trecento e Cinquecento?",
+            options: [
+                "Sulla vita terrena, la dignità, le opere e la libertà dell'essere umano sulla Terra",
+                "Esclusivamente sulla vita dopo la morte e sulla rinuncia ai piaceri terreni",
+                "Sulla negazione totale del cristianesimo e dei suoi dogmi di fede",
+                "Sulle tecniche agricole dei contadini medievali"
+            ],
+            correct: 0,
+            pill: "La nuova cultura laica non negava il cristianesimo, ma metteva al centro l'uomo, capace di conoscenza e artefice del proprio destino!"
+        },
+        {
+            q: "Dove nacque l'Umanesimo e quali ambienti sociali coinvolse inizialmente?",
+            options: [
+                "In Germania, tra i contadini delle campagne",
+                "In Italia, nelle corti e cancellerie degli Stati signorili, coinvolgendo un'élite colta",
+                "In Inghilterra, nelle fabbriche tessili",
+                "In Spagna, esclusivamente nei monasteri isolati"
+            ],
+            correct: 1,
+            pill: "L'Umanesimo nacque nelle città italiane (Firenze, Roma, Venezia, Ferrara) ed era un fenomeno d'élite di letterati, artisti e principi."
+        },
+        {
+            q: "Che cosa indica la parola 'Rinascimento', entrata in uso nell'Ottocento?",
+            options: [
+                "Solo la nascita dell'Impero Romano d'Occidente",
+                "Il periodo storico tra metà XIV e XVI secolo ricco di novità nella cultura, arte e scienza",
+                "Il periodo delle invasioni barbariche del V secolo",
+                "La rivoluzione industriale del Settecento"
+            ],
+            correct: 1,
+            pill: "Gli umanisti sentivano di vivere un'epoca 'rinata' rispetto al passato, con straordinarie innovazioni culturali, artistiche e scientifiche."
+        },
+        {
+            q: "Quale evento del 1453 favorì la diffusione della cultura greca in Occidente?",
+            options: [
+                "La scoperta dell'America da parte di Cristoforo Colombo",
+                "La conquista di Costantinopoli da parte dei Turchi Ottomani e l'arrivo di letterati greci in Italia",
+                "La pubblicazione della Divina Commedia",
+                "L'incoronazione di Carlo Magno"
+            ],
+            correct: 1,
+            pill: "Dopo la caduta di Costantinopoli (1453), molti studiosi bizantini fuggirono in Italia portando preziosi manoscritti in greco antico."
+        },
+        {
+            q: "Come lavoravano gli umanisti per recuperare i testi degli antichi scrittori?",
+            options: [
+                "Bruciavano i vecchi manoscritti per scriverne di nuovi",
+                "Rovistavano nei monasteri e nelle biblioteche, confrontavano più copie e correggevano gli errori dei copisti",
+                "Traducevano i testi solo in dialetto locale senza controllarli",
+                "Si affidavano esclusivamente alla memoria orale dei giullari"
+            ],
+            correct: 1,
+            pill: "Nasce la filologia: gli umanisti confrontavano i codici antichi per ricostruire il testo originale senza gli errori dei copisti medievali!"
+        },
+        {
+            q: "Perché gli umanisti diedero il nome di 'Medioevo' ai dieci secoli precedenti?",
+            options: [
+                "Perché lo consideravano l'epoca più brillante della storia umana",
+                "Perché lo giudicavano un'età 'di mezzo' rozza e barbara tra la civiltà classica e la sua rinascita",
+                "Perché durò esattamente mezzo secolo",
+                "Perché era il nome scelto dagli imperatori romani"
+            ],
+            correct: 1,
+            pill: "Medioevo significa letteralmente 'età di mezzo' tra la grandezza di Greci e Romani e il nuovo splendore del Rinascimento."
+        },
+        {
+            q: "Come funziona la prospettiva teorizzata da Brunelleschi e usata da Piero della Francesca nella 'Flagellazione di Cristo'?",
+            options: [
+                "Tutte le figure hanno la stessa identica dimensione",
+                "Le figure in primo piano sono rappresentate più grandi e quelle in secondo piano più piccole per dare profondità",
+                "Si usa solo il colore oro sullo sfondo senza paesaggi",
+                "I personaggi importanti sono sempre giganti rispetto agli edifici"
+            ],
+            correct: 1,
+            pill: "Grazie alle regole geometriche della prospettiva, i pittori rinascimentali ricrearono l'illusione della profondità tridimensionale!"
+        }
+    ],
+    1: [ // MONDO 2: Stampa, Calendario Gregoriano, Orologi e Fortificazioni
+        {
+            q: "Chi inventò la stampa a caratteri mobili e quale fu il primo libro pubblicato nel 1455?",
+            options: [
+                "Leonardo da Vinci, con il Codice Atlantico",
+                "L'orafo tedesco Johannes Gutenberg, con la Bibbia",
+                "Niccolò Copernico, con un trattato di astronomia",
+                "Marco Polo, con Il Milione"
+            ],
+            correct: 1,
+            pill: "Johannes Gutenberg (1400-1468) usò piccoli timbri di metallo riutilizzabili per comporre le pagine e stampò la celebre Bibbia nel 1455."
+        },
+        {
+            q: "Quale materiale sostituì rapidamente la costosa pergamena nella stampa rinascimentale?",
+            options: [
+                "Il papiro egiziano",
+                "La carta, inventata dai Cinesi e portata in Europa dagli Arabi nel XII secolo",
+                "Le tavolette di argilla",
+                "La corteccia di betulla"
+            ],
+            correct: 1,
+            pill: "Fabbricata macerando stracci in acqua, la carta era molto più economica della pergamena (pelle di pecora) e permise di stampare migliaia di libri."
+        },
+        {
+            q: "Quanti libri furono stampati circa entro l'anno 1500 e quale astronomo diffuse grazie alla stampa la teoria eliocentrica?",
+            options: [
+                "Circa 45.000 libri; l'astronomo Niccolò Copernico",
+                "Solo 100 libri; l'imperatore Giulio Cesare",
+                "Un milione di libri; Cristoforo Colombo",
+                "Circa 500 libri; Carlo Magno"
+            ],
+            correct: 0,
+            pill: "Entro il 1500 circolavano circa 45.000 libri stampati! Le idee viaggiavano veloci, permettendo a scienziati come Copernico di diffondere le loro scoperte."
+        },
+        {
+            q: "Chi promulgò la riforma del calendario nel 1582 e quanti giorni furono soppressi per correggere l'errore del calendario giuliano?",
+            options: [
+                "Papa Gregorio XIII (con l'astronomo Cristoforo Clavio), sopprimendo 10 giorni (dal 4 al 15 ottobre 1582)",
+                "Giulio Cesare, aggiungendo 30 giorni a febbraio",
+                "Lorenzo il Magnifico, eliminando il mese di gennaio",
+                "Carlo Magno, sopprimendo 3 giorni"
+            ],
+            correct: 0,
+            pill: "Il calendario giuliano accumulava un ritardo di circa 11 minuti l'anno. Nel 1582 dal giovedì 4 ottobre si passò direttamente a venerdì 15 ottobre!"
+        },
+        {
+            q: "Quale grande novità introdussero gli orologi meccanici installati sulle torri e sui palazzi delle città?",
+            options: [
+                "Suonavano solo una volta a settimana",
+                "Suddividevano il giorno in ore di uguale durata, sostituendo le ore canoniche delle campane",
+                "Funzionavano ad energia solare senza ingranaggi",
+                "Servivano solo ai contadini nei campi"
+            ],
+            correct: 1,
+            pill: "Gli orologi meccanici scandivano ritmi cittadini più regolari e dinamici con ore sempre uguali tra loro!"
+        },
+        {
+            q: "Come cambiarono le fortificazioni delle città rinascimentali per resistere alle bombarde e ai cannoni?",
+            options: [
+                "Furono costruite torri altissime e sottilissime",
+                "Si costruirono mura più basse e massicce rinforzate da terra, con bastioni e pianta 'a stella' (come Palmanova)",
+                "Si eliminarono completamente le mura",
+                "Si usarono palizzate di legno leggero"
+            ],
+            correct: 1,
+            pill: "Le alte torri medievali erano bersagli facili per i cannoni: nacquero così le mura stellate con bastioni angolari per difendere ogni lato."
+        },
+        {
+            q: "Nella bottega di una stamperia rinascimentale, qual era il compito del 'correttore'?",
+            options: [
+                "Inchiostrare i tamponi di pelle",
+                "Controllare le bozze stampate per assicurarsi che non ci fossero errori nel testo",
+                "Abbattere le vecchie mura della città",
+                "Fabbricare la carta dagli stracci"
+            ],
+            correct: 1,
+            pill: "In stamperia lavoravano in squadra: il compositore preparava la matrice, l'operaio inchiostrava, il torcoliere pressava e il correttore verificava il testo!"
+        }
+    ],
+    2: [ // MONDO 3: Condizione delle Donne, Mortalità Infantile e Caccia alle Streghe
+        {
+            q: "Chi fu Isabella d'Este, celebre figura femminile del Rinascimento italiano?",
+            options: [
+                "Una contadina che guidò una rivolta in Francia",
+                "La colta marchesa di Mantova, grande mecenate di artisti e abile governante dello Stato",
+                "L'inventrice della stampa a caratteri mobili",
+                "Una regina dell'antico Egitto"
+            ],
+            correct: 1,
+            pill: "Isabella d'Este (1474-1539) conosceva il greco e il latino, collezionava opere d'arte e governò con saggezza il marchesato di Mantova."
+        },
+        {
+            q: "Quale pittrice rinascimentale fu apprezzata da Michelangelo e lavorò alla corte del re di Spagna?",
+            options: [
+                "Sofonisba Anguissola",
+                "Giovanna d'Arco",
+                "Cleopatra",
+                "Matilde di Canossa"
+            ],
+            correct: 0,
+            pill: "Sofonisba Anguissola (1535 circa - 1625), nata a Piacenza, fu una delle prime grandi pittrici affermate nelle corti europee, insieme alla poetessa Vittoria Colonna."
+        },
+        {
+            q: "Qual era la condizione della maggioranza delle donne nel Rinascimento?",
+            options: [
+                "Avevano gli stessi diritti politici e di studio degli uomini",
+                "Erano educate soprattutto ai lavori domestici e all'obbedienza (prima al padre, poi al marito) e serviva la dote per sposarsi",
+                "Potevano gestire liberamente i beni della propria dote senza il marito",
+                "Frequentavano tutte l'università"
+            ],
+            correct: 1,
+            pill: "Molti umanisti temevano che troppa istruzione rendesse le donne 'disobbedienti'; solo le vedove godevano talvolta di maggiore autonomia."
+        },
+        {
+            q: "Perché a Firenze venne aperto lo 'Spedale degli Innocenti'?",
+            options: [
+                "Per ospitare gli ambasciatori stranieri",
+                "Per accogliere e assistere i moltissimi neonati abbandonati (trovatelli), spesso figli illegittimi",
+                "Per stampare libri di medicina",
+                "Per addestrare i soldati delle fortezze"
+            ],
+            correct: 1,
+            pill: "La mortalità infantile era altissima: le famiglie ricche affidavano i figli a una balia, mentre i trovatelli venivano accolti in istituti come lo Spedale degli Innocenti."
+        },
+        {
+            q: "Da quale parola latina deriva il termine 'strega' e che cosa indicava in origine?",
+            options: [
+                "Da 'strix', un uccello notturno che secondo le leggende rapiva i neonati",
+                "Da 'stella', simbolo degli astronomi",
+                "Da 'scripta', cioè donna che sapeva scrivere",
+                "Da 'strata', viandante"
+            ],
+            correct: 0,
+            pill: "Dal latino 'strix' (uccello notturno): nel XVI e XVII secolo si scatenò in Europa una terribile caccia alle streghe."
+        },
+        {
+            q: "Quante donne furono accusate di stregoneria tra XVI e XVII secolo e perché erano molto più numerose degli uomini?",
+            options: [
+                "Circa 500 donne in tutta Europa",
+                "Non meno di 100.000 donne (quasi 5 volte più degli uomini), perché ritenute più deboli nel resistere al demonio",
+                "Solo 50 donne appartenenti alle famiglie reali",
+                "Meno degli uomini, perché i tribunali non processavano le donne"
+            ],
+            correct: 1,
+            pill: "Venivano colpite soprattutto donne anziane, povere o sole, sottoposte a torture nei tribunali (anche laici) e condannate al rogo o alla decapitazione."
+        },
+        {
+            q: "Quale di queste accuse veniva rivolta alle donne processate per stregoneria?",
+            options: [
+                "Di aver inventato l'orologio meccanico",
+                "Di stringere patti col diavolo, partecipare ai sabba notturni e volare a cavalcioni di una scopa",
+                "Di aver tradotto testi dal greco antico",
+                "Di aver progettato le mura di Palmanova"
+            ],
+            correct: 1,
+            pill: "Sotto il dolore della tortura, molte donne innocenti finivano per confessare crimini immaginari come i sabba e i voli notturni."
+        }
+    ]
+};
+
+// --- 3. STATO DEL GIOCO E CONFIGURAZIONE MONDI ---
+const WORLDS = [
+    {
+        id: 0,
+        name: "MONDO 1-1: L'Alba dell'Umanesimo",
+        subtitle: "Firenze e le Corti Rinascimentali",
+        skyTop: "#2563eb",
+        skyBottom: "#93c5fd",
+        groundTop: "#16a34a",
+        groundBody: "#92400e",
+        brickColor: "#c2410c",
+        accentColor: "#f59e0b",
+        theme: "firenze",
+        length: 4400
+    },
+    {
+        id: 1,
+        name: "MONDO 2-1: Stampa, Orologi e Bastioni",
+        subtitle: "La Bottega di Gutenberg e Palmanova",
+        skyTop: "#0f766e",
+        skyBottom: "#99f6e4",
+        groundTop: "#475569",
+        groundBody: "#334155",
+        brickColor: "#0284c7",
+        accentColor: "#38bdf8",
+        theme: "stampa",
+        length: 4700
+    },
+    {
+        id: 2,
+        name: "MONDO 3-1: Donne e Caccia alle Streghe",
+        subtitle: "Corti di Mantova e Notte della Superstizione",
+        skyTop: "#311042",
+        skyBottom: "#7e22ce",
+        groundTop: "#6d28d9",
+        groundBody: "#2e1065",
+        brickColor: "#9333ea",
+        accentColor: "#facc15",
+        theme: "notte",
+        length: 5000
+    }
+];
+
+let gameState = {
+    screen: 'menu', // 'menu', 'playing', 'quiz', 'victory'
+    selectedChar: 'pico', // 'pico' o 'isabella'
+    worldIndex: 0,
+    score: 0,
+    lives: 3,
+    manuscripts: 0,
+    quizzesSolved: 0,
+    powerup: null, // null, 'sapienza' (scudo/grande), 'astrolabio' (invincibile)
+    powerupTimer: 0,
+    invulnTimer: 0,
+    cameraX: 0,
+    activeQuizBlock: null,
+    usedQuestions: { 0: [], 1: [], 2: [] },
+    particles: [],
+    floatingTexts: []
+};
+
+const keys = { left: false, right: false, jump: false };
+
+// --- 4. DISEGNO PERSONAGGI IN PIXEL/VECTOR ART SU CANVAS ---
+function drawCharacterSprite(ctx, charType, x, y, w, h, facingRight, walkFrame, isBig, isStar, isHurt) {
+    ctx.save();
+    if (isHurt && Math.floor(Date.now() / 80) % 2 === 0) {
+        ctx.globalAlpha = 0.45;
+    }
+
+    // Effetto aura Astrolabio d'Oro (invincibilità)
+    if (isStar) {
+        ctx.save();
+        const hue = (Date.now() / 5) % 360;
+        ctx.shadowColor = `hsl(${hue}, 100%, 55%)`;
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = `hsla(${hue}, 100%, 65%, 0.35)`;
+        ctx.beginPath();
+        ctx.arc(x + w / 2, y + h / 2, w * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    // Scudo Sapienza (Piuma d'Oca)
+    if (isBig && !isStar) {
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.75)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(x + w / 2, y + h / 2, w * 0.65, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    ctx.translate(x + w / 2, y + h / 2);
+    if (!facingRight) ctx.scale(-1, 1);
+
+    const scaleX = w / 36;
+    const scaleY = h / 44;
+    ctx.scale(scaleX, scaleY);
+
+    const legSwing = Math.sin(walkFrame * 0.35) * 5;
+
+    if (charType === 'pico') {
+        // PICO: Giovane Umanista (berretto rosso rinascimentale + tunica blu/rossa)
+        // Gambe
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-8 + legSwing, 10, 6, 11);
+        ctx.fillRect(2 - legSwing, 10, 6, 11);
+        // Scarpe
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(-9 + legSwing, 18, 8, 4);
+        ctx.fillRect(1 - legSwing, 18, 8, 4);
+
+        // Tunica rinascimentale
+        ctx.fillStyle = '#1d4ed8';
+        ctx.beginPath();
+        ctx.roundRect(-11, -4, 22, 16, 4);
+        ctx.fill();
+        // Cintura dorata
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(-11, 5, 22, 3);
+        // Colletto bianco
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(-6, -4, 12, 3);
+
+        // Testa
+        ctx.fillStyle = '#fed7aa';
+        ctx.beginPath();
+        ctx.arc(0, -11, 9, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Capelli castani
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(-9, -15, 5, 7);
+
+        // Occhio
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(3, -13, 2.5, 3.5);
+
+        // Berretto rosso rinascimentale
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.ellipse(0, -18, 12, 4.5, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(-8, -21, 16, 4);
+        // Piuma bianca sul berretto
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.ellipse(-7, -22, 6, 2, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Braccio con piccolo libro
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(-3, -2, 7, 10);
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(4, 2, 6, 7);
+    } else {
+        // ISABELLA: Eroina del Rinascimento (abito dorato e coroncina)
+        // Piedini
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(-7 + legSwing, 17, 6, 5);
+        ctx.fillRect(1 - legSwing, 17, 6, 5);
+
+        // Gonna ampia rinascimentale dorata
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.moveTo(-8, -2);
+        ctx.lineTo(8, -2);
+        ctx.lineTo(14, 18);
+        ctx.lineTo(-14, 18);
+        ctx.closePath();
+        ctx.fill();
+
+        // Inserto centrale abito cremisi
+        ctx.fillStyle = '#be123c';
+        ctx.beginPath();
+        ctx.moveTo(-3, -2);
+        ctx.lineTo(3, -2);
+        ctx.lineTo(6, 18);
+        ctx.lineTo(-6, 18);
+        ctx.closePath();
+        ctx.fill();
+
+        // Corpetto
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(-8, -5, 16, 7);
+
+        // Capelli lunghi castano-ramati
+        ctx.fillStyle = '#9a3412';
+        ctx.beginPath();
+        ctx.roundRect(-10, -17, 20, 16, 6);
+        ctx.fill();
+
+        // Viso
+        ctx.fillStyle = '#fed7aa';
+        ctx.beginPath();
+        ctx.arc(1, -11, 8.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Occhio
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(4, -13, 2.5, 3.5);
+
+        // Coroncina rinascimentale dorata con gemma
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.moveTo(-7, -18);
+        ctx.lineTo(-5, -23);
+        ctx.lineTo(0, -20);
+        ctx.lineTo(5, -23);
+        ctx.lineTo(7, -18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#e11d48';
+        ctx.fillRect(-1.5, -21, 3, 3);
+
+        // Braccio
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(-2, -3, 6, 9);
+    }
+
+    ctx.restore();
+}
+
+// Render anteprime personaggi nella schermata iniziale
+function renderCharacterPreviews() {
+    const pCanvas = document.getElementById('preview-pico');
+    const iCanvas = document.getElementById('preview-isabella');
+    if (pCanvas) {
+        const ctx = pCanvas.getContext('2d');
+        ctx.clearRect(0, 0, 90, 90);
+        drawCharacterSprite(ctx, 'pico', 23, 22, 44, 54, true, 0, false, false, false);
+    }
+    if (iCanvas) {
+        const ctx = iCanvas.getContext('2d');
+        ctx.clearRect(0, 0, 90, 90);
+        drawCharacterSprite(ctx, 'isabella', 23, 22, 44, 54, true, 0, false, false, false);
+    }
+}
+
+function selectCharacter(charId) {
+    gameState.selectedChar = charId;
+    document.getElementById('select-pico').classList.toggle('selected', charId === 'pico');
+    document.getElementById('select-isabella').classList.toggle('selected', charId === 'isabella');
+    sfx.coin();
+}
+
+// --- 5. COSTRUZIONE LIVELLI E ENTITÀ ---
+let player = {
+    x: 80,
+    y: 200,
+    vx: 0,
+    vy: 0,
+    w: 34,
+    h: 44,
+    grounded: false,
+    facingRight: true,
+    walkFrame: 0
+};
+
+let levelData = {
+    platforms: [],
+    blocks: [],
+    collectibles: [],
+    enemies: [],
+    decorations: [],
+    flagX: 4200,
+    groundY: 460
+};
+
+function buildLevel(worldIdx, canvasHeight) {
+    const world = WORLDS[worldIdx];
+    const groundY = Math.max(360, canvasHeight - 75);
+    levelData.groundY = groundY;
+    levelData.platforms = [];
+    levelData.blocks = [];
+    levelData.collectibles = [];
+    levelData.enemies = [];
+    levelData.decorations = [];
+    levelData.flagX = world.length - 260;
+
+    // Terreno con alcuni burroni saltabili
+    const pits = worldIdx === 0
+        ? [[950, 1070], [2150, 2280], [3350, 3480]]
+        : worldIdx === 1
+        ? [[850, 980], [1850, 1990], [2950, 3100], [3850, 3980]]
+        : [[900, 1040], [1950, 2100], [3000, 3160], [4050, 4200]];
+
+    let currentX = 0;
+    pits.forEach(pit => {
+        levelData.platforms.push({
+            x: currentX,
+            y: groundY,
+            w: pit[0] - currentX,
+            h: 200,
+            type: 'ground'
+        });
+        currentX = pit[1];
+    });
+    levelData.platforms.push({
+        x: currentX,
+        y: groundY,
+        w: world.length - currentX + 400,
+        h: 200,
+        type: 'ground'
+    });
+
+    // Archi rinascimentali / Bastioni stellati / Torri (stile tubi di Mario)
+    const pillarsX = [520, 1320, 2450, 3600];
+    pillarsX.forEach((px, idx) => {
+        const ph = idx % 2 === 0 ? 64 : 88;
+        levelData.platforms.push({
+            x: px,
+            y: groundY - ph,
+            w: 64,
+            h: ph,
+            type: 'arch'
+        });
+    });
+
+    // Piattaforme sospese e Blocchi Quiz [?] (7 blocchi quiz per mondo!)
+    const quizPositions = [
+        { x: 340, y: groundY - 125 },
+        { x: 760, y: groundY - 135 },
+        { x: 1180, y: groundY - 125 },
+        { x: 1680, y: groundY - 140 },
+        { x: 2350, y: groundY - 125 },
+        { x: 2880, y: groundY - 135 },
+        { x: 3520, y: groundY - 130 }
+    ];
+
+    quizPositions.forEach((qp, i) => {
+        // Blocco dorato [?]
+        levelData.blocks.push({
+            x: qp.x,
+            y: qp.y,
+            w: 42,
+            h: 42,
+            type: 'quiz',
+            used: false,
+            bounceY: 0,
+            qIndex: i
+        });
+
+        // Blocchi mattoni ai lati
+        levelData.blocks.push({
+            x: qp.x - 42,
+            y: qp.y,
+            w: 42,
+            h: 42,
+            type: 'brick',
+            used: false,
+            bounceY: 0
+        });
+        levelData.blocks.push({
+            x: qp.x + 42,
+            y: qp.y,
+            w: 42,
+            h: 42,
+            type: 'brick',
+            used: false,
+            bounceY: 0
+        });
+
+        // Manoscritti / Libri collezionabili sopra le piattaforme
+        for (let m = -1; m <= 1; m++) {
+            levelData.collectibles.push({
+                x: qp.x + m * 36 + 10,
+                y: qp.y - 46,
+                w: 22,
+                h: 24,
+                type: 'manuscript',
+                collected: false,
+                bobOffset: m * 1.2
+            });
+        }
+    });
+
+    // Piattaforme elevate extra con Power-Up (Piuma d'Oca e Astrolabio d'Oro)
+    const highPlatforms = [
+        { x: 1480, y: groundY - 215, w: 140, powerup: 'feather' },
+        { x: 2640, y: groundY - 215, w: 140, powerup: 'astrolabe' },
+        { x: 3740, y: groundY - 200, w: 140, powerup: 'feather' }
+    ];
+
+    highPlatforms.forEach(hp => {
+        levelData.platforms.push({
+            x: hp.x,
+            y: hp.y,
+            w: hp.w,
+            h: 24,
+            type: 'floating'
+        });
+        levelData.collectibles.push({
+            x: hp.x + hp.w / 2 - 14,
+            y: hp.y - 36,
+            w: 28,
+            h: 28,
+            type: hp.powerup,
+            collected: false,
+            bobOffset: 0
+        });
+    });
+
+    // Manoscritti lungo il percorso
+    for (let cx = 220; cx < world.length - 450; cx += 290) {
+        const inPit = pits.some(p => cx > p[0] - 20 && cx < p[1] + 20);
+        if (!inPit) {
+            levelData.collectibles.push({
+                x: cx,
+                y: groundY - 38,
+                w: 22,
+                h: 24,
+                type: 'manuscript',
+                collected: false,
+                bobOffset: cx * 0.01
+            });
+        }
+    }
+
+    // Nemici a tema storico
+    const enemySpots = [660, 1140, 1550, 1780, 2380, 2750, 3220, 3680, 3950];
+    enemySpots.forEach((ex, idx) => {
+        if (ex < world.length - 450) {
+            const isVariantB = idx % 2 === 1;
+            let enemyType = 'copista';
+            let flying = false;
+            if (worldIdx === 0) {
+                enemyType = isVariantB ? 'barbarie' : 'copista';
+            } else if (worldIdx === 1) {
+                enemyType = isVariantB ? 'ingranaggio' : 'bombarda';
+            } else {
+                enemyType = isVariantB ? 'strix' : 'pregiudizio';
+                flying = isVariantB;
+            }
+
+            levelData.enemies.push({
+                x: ex,
+                y: flying ? groundY - 95 : groundY - 36,
+                baseY: flying ? groundY - 95 : groundY - 36,
+                w: 36,
+                h: 36,
+                vx: -1.35 - (worldIdx * 0.2),
+                minX: ex - 110,
+                maxX: ex + 110,
+                type: enemyType,
+                flying: flying,
+                alive: true,
+                anim: idx
+            });
+        }
+    });
+
+    // Decorazioni di sfondo (Cupole, Torri, Stelle, Nuvole)
+    for (let dx = 100; dx < world.length; dx += 380) {
+        levelData.decorations.push({
+            x: dx,
+            y: groundY,
+            kind: dx % 760 === 100 ? 'dome' : 'tower'
+        });
+    }
+
+    // Reset posizione giocatore
+    player.x = 70;
+    player.y = groundY - 80;
+    player.vx = 0;
+    player.vy = 0;
+    player.facingRight = true;
+    gameState.cameraX = 0;
+}
+
+// --- 6. GESTIONE QUIZ STORICI ---
+function triggerQuizBlock(block) {
+    block.used = true;
+    block.bounceY = -14;
+    sfx.blockHit();
+
+    const wIdx = gameState.worldIndex;
+    const pool = QUIZ_DATABASE[wIdx];
+    let qIdx = block.qIndex % pool.length;
+
+    // Evita ripetizioni se possibile
+    if (gameState.usedQuestions[wIdx].includes(qIdx)) {
+        const unused = pool.findIndex((_, idx) => !gameState.usedQuestions[wIdx].includes(idx));
+        if (unused !== -1) qIdx = unused;
+    }
+    gameState.usedQuestions[wIdx].push(qIdx);
+
+    const questionObj = pool[qIdx];
+    gameState.screen = 'quiz';
+    keys.left = false;
+    keys.right = false;
+    keys.jump = false;
+
+    document.getElementById('quiz-world-tag').textContent = WORLDS[wIdx].name;
+    document.getElementById('quiz-progress-tag').textContent = `Pergamena #${gameState.quizzesSolved + 1}`;
+    document.getElementById('quiz-question').textContent = questionObj.q;
+
+    const optionsContainer = document.getElementById('quiz-options-container');
+    optionsContainer.innerHTML = '';
+    const letters = ['A', 'B', 'C', 'D'];
+
+    questionObj.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-option';
+        btn.innerHTML = `<span style="background:#d97706; color:#fff; width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">${letters[idx]}</span> <span>${optText}</span>`;
+        btn.onclick = () => handleQuizAnswer(idx, questionObj, btn);
+        optionsContainer.appendChild(btn);
+    });
+
+    const fbBox = document.getElementById('quiz-feedback');
+    fbBox.classList.add('hidden');
+    document.getElementById('quiz-screen').classList.remove('hidden');
+}
+
+function handleQuizAnswer(selectedIdx, questionObj, clickedBtn) {
+    const allBtns = document.querySelectorAll('.quiz-option');
+    allBtns.forEach(b => b.disabled = true);
+
+    const fbBox = document.getElementById('quiz-feedback');
+    const fbTitle = document.getElementById('quiz-feedback-title');
+    const fbText = document.getElementById('quiz-feedback-text');
+
+    const isCorrect = selectedIdx === questionObj.correct;
+
+    if (isCorrect) {
+        sfx.correct();
+        clickedBtn.classList.add('correct');
+        gameState.score += 500;
+        gameState.quizzesSolved += 1;
+        if (gameState.lives < 3) {
+            gameState.lives += 1;
+        } else if (!gameState.powerup) {
+            gameState.powerup = 'sapienza';
+            gameState.powerupTimer = 900;
+        }
+        fbBox.style.borderColor = '#16a34a';
+        fbBox.style.background = '#f0fdf4';
+        fbTitle.style.color = '#15803d';
+        fbTitle.textContent = '🎉 Risposta Esatta! (+500 punti + Bonus Sapienza)';
+        fbText.innerHTML = `<b>Lo sapevi che...?</b> ${questionObj.pill}`;
+    } else {
+        sfx.wrong();
+        clickedBtn.classList.add('wrong');
+        allBtns[questionObj.correct].classList.add('correct');
+        gameState.score += 100; // Premio di partecipazione didattica
+        fbBox.style.borderColor = '#d97706';
+        fbBox.style.background = '#fffbeb';
+        fbTitle.style.color = '#b45309';
+        fbTitle.textContent = '💡 Quasi! Ecco il concetto storico corretto:';
+        fbText.innerHTML = `La risposta giusta è: <b>"${questionObj.options[questionObj.correct]}"</b>.<br><br><b>Ricorda:</b> ${questionObj.pill}`;
+    }
+
+    updateHUD();
+    fbBox.classList.remove('hidden');
+}
+
+function closeQuizModal() {
+    document.getElementById('quiz-screen').classList.add('hidden');
+    gameState.screen = 'playing';
+}
+
+// --- 7. FISICA, COLLISIONI E LOOP DI GIOCO ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    if (gameState.screen === 'playing') {
+        const diffY = (Math.max(360, canvas.height - 75)) - levelData.groundY;
+        if (Math.abs(diffY) > 5) {
+            buildLevel(gameState.worldIndex, canvas.height);
+        }
+    }
+}
+window.addEventListener('resize', resizeCanvas);
+
+function spawnParticles(x, y, color, count = 10) {
+    for (let i = 0; i < count; i++) {
+        gameState.particles.push({
+            x,
+            y,
+            vx: (Math.random() - 0.5) * 7,
+            vy: (Math.random() - 0.8) * 7,
+            life: 28 + Math.random() * 14,
+            color,
+            size: 4 + Math.random() * 4
+        });
+    }
+}
+
+function addFloatingText(x, y, text, color = '#fde047') {
+    gameState.floatingTexts.push({
+        x,
+        y,
+        text,
+        color,
+        life: 55
+    });
+}
+
+function showToast(msg) {
+    const el = document.getElementById('game-toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.add('hidden'), 2600);
+}
+
+function rectIntersect(a, b) {
+    return a.x < b.x + b.w &&
+           a.x + a.w > b.x &&
+           a.y < b.y + b.h &&
+           a.y + a.h > b.y;
+}
+
+function updatePhysics() {
+    if (gameState.screen !== 'playing') return;
+
+    const world = WORLDS[gameState.worldIndex];
+    const isBig = gameState.powerup === 'sapienza' || gameState.powerup === 'astrolabio';
+    const isStar = gameState.powerup === 'astrolabio';
+
+    player.w = isBig ? 40 : 34;
+    player.h = isBig ? 52 : 44;
+
+    if (gameState.invulnTimer > 0) gameState.invulnTimer--;
+    if (gameState.powerupTimer > 0) {
+        gameState.powerupTimer--;
+        if (gameState.powerupTimer === 0) {
+            gameState.powerup = null;
+            updateHUD();
+        }
+    }
+
+    // Movimento orizzontale
+    const speed = isStar ? 6.2 : 4.8;
+    if (keys.left) {
+        player.vx = -speed;
+        player.facingRight = false;
+        player.walkFrame++;
+    } else if (keys.right) {
+        player.vx = speed;
+        player.facingRight = true;
+        player.walkFrame++;
+    } else {
+        player.vx *= 0.78;
+        if (Math.abs(player.vx) < 0.2) player.vx = 0;
+    }
+
+    // Salto
+    if (keys.jump && player.grounded) {
+        player.vy = -13.6;
+        player.grounded = false;
+        sfx.jump();
+        spawnParticles(player.x + player.w / 2, player.y + player.h, '#ffffff', 5);
+    }
+
+    // Gravità
+    player.vy += 0.58;
+    if (player.vy > 14) player.vy = 14;
+
+    // Aggiorna X e controlla collisioni orizzontali
+    player.x += player.vx;
+    if (player.x < 10) player.x = 10;
+    if (player.x > world.length - 80) player.x = world.length - 80;
+
+    const allSolids = [...levelData.platforms, ...levelData.blocks];
+    for (const s of allSolids) {
+        if (rectIntersect(player, s)) {
+            if (player.vx > 0) player.x = s.x - player.w;
+            else if (player.vx < 0) player.x = s.x + s.w;
+            player.vx = 0;
+        }
+    }
+
+    // Aggiorna Y e controlla collisioni verticali
+    player.y += player.vy;
+    player.grounded = false;
+
+    for (const s of allSolids) {
+        if (rectIntersect(player, s)) {
+            if (player.vy > 0) {
+                // Atterraggio sopra piattaforma o blocco
+                player.y = s.y - player.h;
+                player.vy = 0;
+                player.grounded = true;
+            } else if (player.vy < 0) {
+                // Testata da sotto contro un blocco!
+                player.y = s.y + s.h;
+                player.vy = 1.5;
+
+                if (s.type === 'quiz') {
+                    if (!s.used) {
+                        spawnParticles(s.x + s.w / 2, s.y, '#fde047', 14);
+                        triggerQuizBlock(s);
+                    } else {
+                        sfx.blockHit();
+                    }
+                } else if (s.type === 'brick') {
+                    s.bounceY = -10;
+                    sfx.blockHit();
+                    spawnParticles(s.x + s.w / 2, s.y, world.brickColor, 6);
+                }
+            }
+        }
+    }
+
+    // Caduta in un burrone
+    if (player.y > canvas.height + 60) {
+        handlePlayerDamage(true);
+    }
+
+    // Animazione rimbalzo blocchi
+    levelData.blocks.forEach(b => {
+        if (b.bounceY < 0) {
+            b.bounceY += 1.5;
+            if (b.bounceY > 0) b.bounceY = 0;
+        }
+    });
+
+    // Raccolta oggetti (Manoscritti, Piuma d'Oca, Astrolabio)
+    levelData.collectibles.forEach(c => {
+        if (!c.collected && rectIntersect(player, c)) {
+            c.collected = true;
+            if (c.type === 'manuscript') {
+                sfx.coin();
+                gameState.score += 100;
+                gameState.manuscripts += 1;
+                addFloatingText(c.x, c.y, '+100 📜', '#fde047');
+                spawnParticles(c.x + 11, c.y + 12, '#fde047', 8);
+            } else if (c.type === 'feather') {
+                sfx.powerup();
+                gameState.powerup = 'sapienza';
+                gameState.powerupTimer = 1100;
+                gameState.score += 250;
+                addFloatingText(c.x, c.y, '🪶 SCUDO SAPIENZA!', '#4ade80');
+                showToast('🪶 Piuma d\'Oca: Scudo della Sapienza attivo!');
+            } else if (c.type === 'astrolabe') {
+                sfx.powerup();
+                gameState.powerup = 'astrolabio';
+                gameState.powerupTimer = 600;
+                gameState.score += 300;
+                addFloatingText(c.x, c.y, '🧭 ASTROLABIO D\'ORO!', '#38bdf8');
+                showToast('🧭 Astrolabio d\'Oro: Invincibilità temporanea!');
+            }
+            updateHUD();
+        }
+    });
+
+    // Nemici
+    levelData.enemies.forEach(e => {
+        if (!e.alive) return;
+        e.anim += 0.12;
+        e.x += e.vx;
+        if (e.x <= e.minX || e.x >= e.maxX) {
+            e.vx *= -1;
+        }
+        if (e.flying) {
+            e.y = e.baseY + Math.sin(e.anim * 0.7) * 18;
+        }
+
+        if (rectIntersect(player, e)) {
+            // Se invincibile con Astrolabio o se il giocatore salta sopra il nemico
+            const isStomping = player.vy > 0 && (player.y + player.h - player.vy) <= e.y + 16;
+            if (isStar || isStomping) {
+                e.alive = false;
+                if (isStomping) player.vy = -9.5;
+                sfx.stomp();
+                gameState.score += 200;
+                addFloatingText(e.x, e.y, '+200 ⭐', '#4ade80');
+                spawnParticles(e.x + 18, e.y + 18, '#f87171', 12);
+                updateHUD();
+            } else {
+                handlePlayerDamage(false);
+            }
+        }
+    });
+
+    // Particelle e testi fluttuanti
+    gameState.particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.25;
+        p.life--;
+    });
+    gameState.particles = gameState.particles.filter(p => p.life > 0);
+
+    gameState.floatingTexts.forEach(ft => {
+        ft.y -= 1.1;
+        ft.life--;
+    });
+    gameState.floatingTexts = gameState.floatingTexts.filter(ft => ft.life > 0);
+
+    // Camera fluida centrata sul giocatore
+    const targetCam = player.x - canvas.width * 0.35;
+    gameState.cameraX = Math.max(0, Math.min(world.length - canvas.width + 100, targetCam));
+
+    // Controllo raggiungimento Bandiera / Castello di fine livello
+    if (player.x + player.w >= levelData.flagX) {
+        completeLevel();
+    }
+}
+
+function handlePlayerDamage(fellInPit) {
+    if (!fellInPit && gameState.invulnTimer > 0) return;
+
+    if (!fellInPit && gameState.powerup === 'sapienza') {
+        // Lo scudo Sapienza assorbe il colpo!
+        gameState.powerup = null;
+        gameState.invulnTimer = 85;
+        sfx.hurt();
+        showToast('🛡️ Lo Scudo della Sapienza ti ha protetto!');
+        updateHUD();
+        return;
+    }
+
+    sfx.hurt();
+    gameState.lives -= 1;
+    gameState.powerup = null;
+    gameState.invulnTimer = 95;
+    updateHUD();
+
+    if (gameState.lives <= 0) {
+        showToast('💔 Vite esaurite! Riprova il livello con nuova energia!');
+        gameState.lives = 3;
+        buildLevel(gameState.worldIndex, canvas.height);
+        updateHUD();
+    } else if (fellInPit) {
+        player.x = Math.max(60, player.x - 160);
+        player.y = levelData.groundY - 120;
+        player.vy = 0;
+        showToast('⚠️ Attento ai burroni! (-1 Vita)');
+    } else {
+        player.vy = -7;
+        showToast('⚠️ Colpito da un ostacolo storico! (-1 Vita)');
+    }
+}
+
+// --- 8. RENDERING GRAFICO RICCO E COLORATO ---
+function renderGame() {
+    const world = WORLDS[gameState.worldIndex];
+    const w = canvas.width;
+    const h = canvas.height;
+
+    // Sfondo cielo sfumato
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+    skyGrad.addColorStop(0, world.skyTop);
+    skyGrad.addColorStop(1, world.skyBottom);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Stelle nel Mondo 3 (Caccia alle Streghe / Notte)
+    if (world.theme === 'notte') {
+        ctx.fillStyle = '#fef08a';
+        for (let i = 0; i < 35; i++) {
+            const sx = ((i * 197) - gameState.cameraX * 0.15) % w;
+            const sy = (i * 53) % (h * 0.55);
+            ctx.fillRect(sx < 0 ? sx + w : sx, sy, 3, 3);
+        }
+        // Luna piena
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.arc(w - 110, 95, 34, 0, Math.PI * 2);
+        ctx.fill();
+    } else {
+        // Nuvole rinascimentali soffuse
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+        for (let c = 0; c < 8; c++) {
+            const cx = ((c * 340) - gameState.cameraX * 0.25) % (w + 300);
+            const drawX = cx < -150 ? cx + w + 300 : cx;
+            const cy = 70 + (c % 3) * 45;
+            ctx.beginPath();
+            ctx.arc(drawX, cy, 24, 0, Math.PI * 2);
+            ctx.arc(drawX + 24, cy - 8, 28, 0, Math.PI * 2);
+            ctx.arc(drawX + 52, cy, 22, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    ctx.save();
+    ctx.translate(-gameState.cameraX, 0);
+
+    // Architetture di sfondo (Cupola del Brunelleschi, Torri, Colline)
+    levelData.decorations.forEach(d => {
+        if (d.x < gameState.cameraX - 250 || d.x > gameState.cameraX + w + 250) return;
+        ctx.save();
+        ctx.globalAlpha = 0.28;
+        ctx.fillStyle = world.theme === 'notte' ? '#1e1b4b' : '#ffffff';
+        if (d.kind === 'dome') {
+            // Cupola rinascimentale
+            ctx.beginPath();
+            ctx.arc(d.x + 60, d.y - 70, 55, Math.PI, 0);
+            ctx.fill();
+            ctx.fillRect(d.x + 5, d.y - 70, 110, 70);
+            ctx.fillRect(d.x + 52, d.y - 140, 16, 18);
+        } else {
+            // Torre merlata / Campanile
+            ctx.fillRect(d.x + 20, d.y - 135, 42, 135);
+            ctx.beginPath();
+            ctx.moveTo(d.x + 15, d.y - 135);
+            ctx.lineTo(d.x + 41, d.y - 170);
+            ctx.lineTo(d.x + 67, d.y - 135);
+            ctx.fill();
+        }
+        ctx.restore();
+    });
+
+    // Piattaforme e Terreno
+    levelData.platforms.forEach(p => {
+        if (p.x + p.w < gameState.cameraX - 100 || p.x > gameState.cameraX + w + 100) return;
+
+        if (p.type === 'ground') {
+            ctx.fillStyle = world.groundBody;
+            ctx.fillRect(p.x, p.y, p.w, p.h);
+            // Strato superiore erboso / lastricato
+            ctx.fillStyle = world.groundTop;
+            ctx.fillRect(p.x, p.y, p.w, 16);
+            // Dettagli mattoncini nel terreno
+            ctx.fillStyle = 'rgba(0,0,0,0.18)';
+            for (let gx = p.x + 12; gx < p.x + p.w - 16; gx += 42) {
+                ctx.fillRect(gx, p.y + 28, 22, 10);
+                ctx.fillRect(gx + 14, p.y + 48, 22, 10);
+            }
+        } else if (p.type === 'arch') {
+            // Pilastro / Bastione stile tubo Mario
+            ctx.fillStyle = '#15803d';
+            ctx.fillRect(p.x + 4, p.y + 14, p.w - 8, p.h - 14);
+            ctx.fillStyle = '#22c55e';
+            ctx.fillRect(p.x, p.y, p.w, 16);
+            ctx.strokeStyle = '#052e16';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(p.x, p.y, p.w, 16);
+            ctx.strokeRect(p.x + 4, p.y + 16, p.w - 8, p.h - 16);
+        } else if (p.type === 'floating') {
+            ctx.fillStyle = world.brickColor;
+            ctx.beginPath();
+            ctx.roundRect(p.x, p.y, p.w, p.h, 8);
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+    });
+
+    // Blocchi [?] e Mattoni
+    const pulse = Math.sin(Date.now() / 160) * 2;
+    levelData.blocks.forEach(b => {
+        if (b.x + b.w < gameState.cameraX - 80 || b.x > gameState.cameraX + w + 80) return;
+        const drawY = b.y + b.bounceY;
+
+        if (b.type === 'quiz') {
+            ctx.fillStyle = b.used ? '#78716c' : '#f59e0b';
+            ctx.beginPath();
+            ctx.roundRect(b.x, drawY, b.w, b.h, 6);
+            ctx.fill();
+
+            ctx.strokeStyle = b.used ? '#44403c' : '#fef08a';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(b.x + 2, drawY + 2, b.w - 4, b.h - 4);
+
+            ctx.fillStyle = b.used ? '#d6d3d1' : '#ffffff';
+            ctx.font = 'bold 20px "Press Start 2P", monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(b.used ? '✓' : '?', b.x + b.w / 2, drawY + b.h / 2 + (b.used ? 0 : pulse * 0.5));
+        } else {
+            ctx.fillStyle = world.brickColor;
+            ctx.fillRect(b.x, drawY, b.w, b.h);
+            ctx.strokeStyle = '#431407';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(b.x, drawY, b.w, b.h);
+            ctx.beginPath();
+            ctx.moveTo(b.x, drawY + b.h / 2);
+            ctx.lineTo(b.x + b.w, drawY + b.h / 2);
+            ctx.stroke();
+        }
+    });
+
+    // Oggetti collezionabili
+    const timeSec = Date.now() / 300;
+    levelData.collectibles.forEach(c => {
+        if (c.collected) return;
+        if (c.x + c.w < gameState.cameraX - 60 || c.x > gameState.cameraX + w + 60) return;
+        const bob = Math.sin(timeSec + c.bobOffset) * 4;
+
+        ctx.save();
+        ctx.translate(c.x + c.w / 2, c.y + c.h / 2 + bob);
+        if (c.type === 'manuscript') {
+            // Manoscritto / Libro antico
+            ctx.fillStyle = '#fef3c7';
+            ctx.strokeStyle = '#b45309';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-10, -11, 20, 22, 3);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(-10, -3, 20, 4);
+        } else if (c.type === 'feather') {
+            // Piuma d'Oca Power-Up
+            ctx.fillStyle = '#4ade80';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 14, 7, -0.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-10, 8);
+            ctx.lineTo(10, -8);
+            ctx.stroke();
+        } else if (c.type === 'astrolabe') {
+            // Astrolabio d'Oro
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, 12, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(0, 0, 5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    });
+
+    // Nemici storici
+    levelData.enemies.forEach(e => {
+        if (!e.alive) return;
+        if (e.x + e.w < gameState.cameraX - 80 || e.x > gameState.cameraX + w + 80) return;
+
+        ctx.save();
+        ctx.translate(e.x + e.w / 2, e.y + e.h / 2);
+        if (e.vx > 0) ctx.scale(-1, 1);
+
+        if (e.type === 'copista') {
+            // Copista distratto con calamaio
+            ctx.fillStyle = '#475569';
+            ctx.beginPath();
+            ctx.roundRect(-14, -14, 28, 30, 8);
+            ctx.fill();
+            ctx.fillStyle = '#fed7aa';
+            ctx.beginPath();
+            ctx.arc(0, -10, 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#0f172a'; // Macchia d'inchiostro
+            ctx.beginPath();
+            ctx.arc(-4, -9, 3, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (e.type === 'barbarie') {
+            // Elmo barbarico
+            ctx.fillStyle = '#7f1d1d';
+            ctx.beginPath();
+            ctx.arc(0, 0, 16, Math.PI, 0);
+            ctx.fillRect(-16, 0, 32, 14);
+            ctx.fill();
+            ctx.fillStyle = '#e2e8f0'; // Corna elmo
+            ctx.beginPath();
+            ctx.moveTo(-14, -6); ctx.lineTo(-22, -18); ctx.lineTo(-8, -12);
+            ctx.moveTo(14, -6); ctx.lineTo(22, -18); ctx.lineTo(8, -12);
+            ctx.fill();
+        } else if (e.type === 'bombarda') {
+            // Palla di bombarda con miccia accesa
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.arc(0, 2, 16, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(8, -14, 5, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (e.type === 'ingranaggio') {
+            // Ingranaggio impazzito
+            ctx.rotate(e.anim);
+            ctx.fillStyle = '#d97706';
+            ctx.beginPath();
+            ctx.arc(0, 0, 14, 0, Math.PI * 2);
+            ctx.fill();
+            for (let t = 0; t < 8; t++) {
+                ctx.rotate(Math.PI / 4);
+                ctx.fillRect(-3, -19, 6, 6);
+            }
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.arc(0, 0, 5, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (e.type === 'strix') {
+            // Strix (civetta notturna)
+            ctx.fillStyle = '#581c87';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 16, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // Ali che battono
+            const wingY = Math.sin(e.anim * 2) * 8;
+            ctx.fillStyle = '#7e22ce';
+            ctx.beginPath();
+            ctx.moveTo(-6, 0); ctx.lineTo(-20, wingY - 8); ctx.lineTo(-2, -6);
+            ctx.fill();
+            // Occhi gialli
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.arc(-7, -3, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            // Pregiudizio (nuvola oscura con fulmine)
+            ctx.fillStyle = '#3b0764';
+            ctx.beginPath();
+            ctx.arc(-6, 0, 12, 0, Math.PI * 2);
+            ctx.arc(6, 0, 12, 0, Math.PI * 2);
+            ctx.arc(0, -6, 13, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(-6, -2, 4, 4);
+            ctx.fillRect(2, -2, 4, 4);
+        }
+        ctx.restore();
+    });
+
+    // Bandiera e Castello Rinascimentale di fine livello
+    const fx = levelData.flagX;
+    const gy = levelData.groundY;
+    // Castello
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(fx + 55, gy - 110, 95, 110);
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(fx + 88, gy - 48, 30, 48); // Portone
+    // Merli castello
+    for (let mx = fx + 55; mx < fx + 150; mx += 22) {
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(mx, gy - 124, 14, 14);
+    }
+    // Asta bandiera
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(fx, gy - 180, 6, 180);
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(fx + 3, gy - 184, 8, 0, Math.PI * 2);
+    ctx.fill();
+    // Stendardo Rinascimentale
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.moveTo(fx + 6, gy - 176);
+    ctx.lineTo(fx + 56, gy - 156);
+    ctx.lineTo(fx + 6, gy - 136);
+    ctx.closePath();
+    ctx.fill();
+
+    // Disegna il Giocatore
+    drawCharacterSprite(
+        ctx,
+        gameState.selectedChar,
+        player.x,
+        player.y,
+        player.w,
+        player.h,
+        player.facingRight,
+        player.walkFrame,
+        gameState.powerup === 'sapienza' || gameState.powerup === 'astrolabio',
+        gameState.powerup === 'astrolabio',
+        gameState.invulnTimer > 0
+    );
+
+    // Particelle
+    gameState.particles.forEach(p => {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+    });
+
+    // Testi fluttuanti (+100, +500, ecc.)
+    gameState.floatingTexts.forEach(ft => {
+        ctx.fillStyle = ft.color;
+        ctx.font = 'bold 16px "Fredoka", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 3;
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillText(ft.text, ft.x, ft.y);
+    });
+
+    ctx.restore();
+}
+
+function gameLoop() {
+    updatePhysics();
+    renderGame();
+    requestAnimationFrame(gameLoop);
+}
+
+// --- 9. GESTIONE UI E FLUSSO SCHERMATE ---
+function updateHUD() {
+    document.getElementById('hud-char-icon').textContent = gameState.selectedChar === 'pico' ? '🎓' : '👑';
+    document.getElementById('hud-lives').textContent = '❤️'.repeat(Math.max(0, gameState.lives));
+    document.getElementById('hud-score').textContent = String(gameState.score).padStart(4, '0');
+    document.getElementById('hud-world-desktop').textContent = `MONDO ${gameState.worldIndex + 1}-1`;
+
+    const pBadge = document.getElementById('hud-powerup-badge');
+    const pText = document.getElementById('hud-powerup-text');
+    if (gameState.powerup === 'sapienza') {
+        pBadge.style.display = 'flex';
+        pBadge.style.borderColor = '#4ade80';
+        pText.textContent = '🪶 SAPIENZA';
+    } else if (gameState.powerup === 'astrolabio') {
+        pBadge.style.display = 'flex';
+        pBadge.style.borderColor = '#38bdf8';
+        pText.textContent = '🧭 ASTROLABIO';
+    } else {
+        pBadge.style.display = 'none';
+    }
+}
+
+function startGame(worldIdx) {
+    sfx.init();
+    sfx.powerup();
+    gameState.worldIndex = worldIdx;
+    if (worldIdx === 0) {
+        gameState.score = 0;
+        gameState.lives = 3;
+        gameState.manuscripts = 0;
+        gameState.quizzesSolved = 0;
+    }
+    gameState.powerup = null;
+    gameState.powerupTimer = 0;
+    gameState.invulnTimer = 0;
+
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('victory-screen').classList.add('hidden');
+    document.getElementById('hud').classList.remove('hidden');
+    document.getElementById('touch-controls').classList.remove('hidden');
+
+    if (window.innerWidth >= 768) {
+        document.getElementById('hud-world-desktop').style.display = 'flex';
+    }
+
+    resizeCanvas();
+    buildLevel(worldIdx, canvas.height);
+    updateHUD();
+    gameState.screen = 'playing';
+    showToast(`🚀 ${WORLDS[worldIdx].name} — Colpisci i blocchi [?]!`);
+}
+
+function completeLevel() {
+    gameState.screen = 'victory';
+    sfx.victory();
+    gameState.score += 500;
+    updateHUD();
+
+    const isFinalWorld = gameState.worldIndex >= WORLDS.length - 1;
+    document.getElementById('victory-title').textContent = isFinalWorld
+        ? '🏆 AVVENTURA COMPLETATA!'
+        : `🎉 ${WORLDS[gameState.worldIndex].name} SUPERATO!`;
+
+    document.getElementById('victory-subtitle').textContent = isFinalWorld
+        ? 'Hai attraversato tutto il Rinascimento dall\'Umanesimo alla Caccia alle Streghe!'
+        : 'Sei pronto per la prossima tappa storica del Rinascimento!';
+
+    document.getElementById('victory-score').textContent = `${gameState.score} PUNTI`;
+
+    let rank = "Apprendista di Bottega";
+    if (gameState.score >= 4500) rank = "👑 Gran Maestro Umanista del Rinascimento";
+    else if (gameState.score >= 2500) rank = "📜 Esploratore delle Corti Rinascimentali";
+    else if (gameState.score >= 1200) rank = "🖋️ Giovane Filologo dei Classici";
+
+    document.getElementById('victory-rank').textContent = `Grado ottenuto: ${rank}`;
+    document.getElementById('victory-stats').textContent =
+        `Pergamene Quiz risolte: ${gameState.quizzesSolved} • Manoscritti raccolti: ${gameState.manuscripts}`;
+
+    const nextBtn = document.getElementById('next-world-btn');
+    if (isFinalWorld) {
+        nextBtn.textContent = '🔄 Gioca di Nuovo';
+        nextBtn.onclick = () => startGame(0);
+    } else {
+        nextBtn.textContent = `Vai al Mondo ${gameState.worldIndex + 2} ➡️`;
+        nextBtn.onclick = () => startGame(gameState.worldIndex + 1);
+    }
+
+    document.getElementById('victory-screen').classList.remove('hidden');
+}
+
+function nextWorld() {
+    if (gameState.worldIndex < WORLDS.length - 1) {
+        startGame(gameState.worldIndex + 1);
+    } else {
+        startGame(0);
+    }
+}
+
+function returnToMenu() {
+    gameState.screen = 'menu';
+    keys.left = false;
+    keys.right = false;
+    keys.jump = false;
+    document.getElementById('hud').classList.add('hidden');
+    document.getElementById('touch-controls').classList.add('hidden');
+    document.getElementById('victory-screen').classList.add('hidden');
+    document.getElementById('quiz-screen').classList.add('hidden');
+    document.getElementById('start-screen').classList.remove('hidden');
+    renderCharacterPreviews();
+}
+
+let previousScreenBeforeMap = 'menu';
+function openStudyMap() {
+    previousScreenBeforeMap = gameState.screen;
+    if (gameState.screen === 'playing') {
+        gameState.screen = 'paused';
+    }
+    document.getElementById('studymap-screen').classList.remove('hidden');
+}
+
+function closeStudyMap() {
+    document.getElementById('studymap-screen').classList.add('hidden');
+    if (previousScreenBeforeMap === 'playing') {
+        gameState.screen = 'playing';
+    }
+}
+
+// --- 10. CONTROLLI TASTIERA E TOUCH/MOUSE ---
+window.addEventListener('keydown', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        keys.jump = true;
+        if (gameState.screen === 'playing') e.preventDefault();
+    }
+});
+
+window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') keys.jump = false;
+});
+
+function bindTouchButton(id, keyName) {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    const press = (e) => {
+        e.preventDefault();
+        keys[keyName] = true;
+        btn.classList.add('pressed');
+    };
+    const release = (e) => {
+        e.preventDefault();
+        keys[keyName] = false;
+        btn.classList.remove('pressed');
+    };
+    btn.addEventListener('touchstart', press, { passive: false });
+    btn.addEventListener('touchend', release, { passive: false });
+    btn.addEventListener('touchcancel', release, { passive: false });
+    btn.addEventListener('mousedown', press);
+    btn.addEventListener('mouseup', release);
+    btn.addEventListener('mouseleave', release);
+}
+
+bindTouchButton('btn-left', 'left');
+bindTouchButton('btn-right', 'right');
+bindTouchButton('btn-jump', 'jump');
+
+// --- INIZIALIZZAZIONE ---
+window.onload = function() {
+    resizeCanvas();
+    renderCharacterPreviews();
+    buildLevel(0, canvas.height);
+    gameLoop();
+};
+</script>
+</body>
+</html>
